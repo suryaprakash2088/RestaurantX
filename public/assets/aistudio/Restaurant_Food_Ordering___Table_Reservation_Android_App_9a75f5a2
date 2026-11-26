@@ -1,0 +1,998 @@
+﻿RESTAURANTX
+Restaurant Food Ordering & Table Reservation Android App
+COMPLETE PRODUCT REQUIREMENTS DOCUMENT
+Product Scope • UI/UX • Architecture • Database • APIs • Security • Delivery Roadmap
+Version 1.0  |  25 November 2026  |  Development Baseline
+Discover. Order. Reserve. Enjoy.
+
+
+ 
+Document control
+Attribute
+	Details
+	Product name
+	RestaurantX
+	Product type
+	Multi-restaurant food ordering and table reservation marketplace
+	Primary client
+	Native Android customer application
+	Operations client
+	Responsive restaurant and marketplace admin web portal
+	Backend
+	Java 17+ / Spring Boot modular monolith
+	Android stack
+	Kotlin, Jetpack Compose, Material 3, MVVM, Clean Architecture
+	Database
+	PostgreSQL; Redis optional for cache and ephemeral coordination
+	Payments
+	Provider adapters for Razorpay, Cashfree and PhonePe; enable only providers approved for the merchant
+	Admin frontend
+	React + TypeScript
+	Notifications / real-time
+	Firebase Cloud Messaging, WebSocket or Server-Sent Events
+	Target market assumption
+	India-first; currency, taxes, languages and compliance configurable
+	Status
+	Baseline PRD; commercial, legal, tax and operational policies require stakeholder sign-off
+	 
+Contents
+·       1. Executive summary and product vision
+·       2. Goals, non-goals and assumptions
+·       3. Personas, roles and permissions
+·       4. Scope and functional requirements
+·       5. Customer app navigation and screen specifications
+·       6. Admin portal requirements
+·       7. UX/UI design system
+·       8. System architecture and technology
+·       9. Data model and database schema
+·       10. API catalogue and conventions
+·       11. Core workflows and state machines
+·       12. Payments and financial controls
+·       13. Notifications and real-time updates
+·       14. Non-functional requirements
+·       15. Security, privacy and compliance
+·       16. Testing and acceptance criteria
+·       17. Analytics and KPIs
+·       18. Delivery plan and milestones
+·       19. Risks, dependencies and open decisions
+·       20. Release readiness and definition of done
+1. Executive summary and product vision
+RestaurantX is a multi-restaurant marketplace that lets customers discover restaurants and branches, browse digital menus, customize dishes, order for home delivery or takeaway, reserve tables for dine-in, pay securely and follow order progress. Restaurant teams use a responsive web portal to manage branches, menus, incoming orders, reservations, promotions and operational reports. Marketplace administrators manage onboarding, platform configuration, support, commissions and compliance workflows.
+The product should provide a premium, food-focused experience while keeping operational workflows dependable. The first release should deliver a complete vertical slice: customer discovery → menu → cart → price quote → payment/order → restaurant acceptance → fulfillment; and discovery → availability → reservation hold → confirmation → check-in.
+1.1 Product principles
+·       Customer trust: transparent totals, accurate availability, clear cancellation/refund policies and dependable status updates.
+·       Restaurant control: branch-specific menus, opening hours, capacity, fulfillment rules and staff roles.
+·       Operational integrity: server-authoritative pricing, payment verification, idempotent writes and auditable state changes.
+·       Modular scalability: explicit domain boundaries, tenant isolation and provider adapters.
+·       Accessibility and clarity: readable typography, inclusive contrast, clear error recovery and predictable navigation.
+2. Goals, non-goals and assumptions
+2.1 Goals
+·       Support multiple restaurant tenants, each with multiple branches.
+·       Allow browsing without an account; require authentication for transactional actions.
+·       Support delivery, takeaway/pickup and dine-in/table reservation journeys.
+·       Provide a flexible menu model with variants, modifier groups, add-ons and availability.
+·       Integrate multiple payment providers through one orchestration layer.
+·       Provide restaurant operations and a central marketplace administration portal.
+·       Provide transaction histories, notifications, customer support hooks and basic analytics.
+2.2 Initial non-goals
+·       Native iOS client in the initial release.
+·       Marketplace-owned fleet dispatch and driver tracking unless a delivery integration is contracted.
+·       Restaurant ERP, payroll, procurement and full accounting.
+·       Multi-restaurant carts in one checkout; MVP order is restricted to one branch.
+·       Complex AI recommendations, loyalty tiers and subscription memberships; these are later enhancements.
+2.3 Operating assumptions
+·       A cart is associated with one restaurant branch and one fulfillment mode at a time.
+·       Delivery serviceability is evaluated per branch using address, radius/polygon, hours and operational status.
+·       Restaurants own menu availability and order acceptance; the platform owns payment verification and order record integrity.
+·       Reservation slots are generated from branch opening hours, table capacity, duration, buffer and existing holds/bookings.
+·       Tax, fee, commission, settlement, refund and cancellation rules are configurable and require business/legal approval.
+·       Payment instruments differ by provider and merchant account; UI must show only methods actually enabled.
+3. Personas, roles and permissions
+Persona / role
+	Primary tasks
+	Authorization boundary
+	Guest
+	Discover restaurants, view menu and public offers
+	Public catalogue only
+	Customer
+	Order, pay, reserve, review, manage profile and addresses
+	Own account and transactions
+	Restaurant owner
+	Manage restaurant profile, branches, staff, menus and business reports
+	Own restaurant tenant
+	Branch manager
+	Manage branch orders, menus, hours, tables and staff
+	Assigned branch or tenant scope
+	Kitchen operator
+	Accept preparation queue and update food preparation state
+	Assigned branch; limited customer data
+	Reservation operator
+	Manage table plan, booking calendar, check-in and no-show
+	Assigned branch
+	Support agent
+	Investigate customer issues and permitted refunds
+	Support case scope; sensitive actions restricted
+	Marketplace administrator
+	Approve tenants, manage platform rules, disputes, commission and analytics
+	Marketplace-wide, privileged actions audited
+	 
+3.1 Permission model
+·       Use RBAC combined with tenant and branch scoping; role alone is insufficient.
+·       Every backend operation must derive allowed tenant/branch scope from authenticated membership, not trust IDs sent by the client.
+·       Separate financial permissions (refund, settlement configuration) from everyday restaurant operations.
+·       Require audit entries for role changes, restaurant suspension, refund approval, payout detail changes and other privileged actions.
+4. Product scope and functional requirements
+4.1 Customer onboarding and identity
+·       Splash and onboarding explain discovery, ordering and reservations.
+·       Support phone OTP and/or email login; optional Google sign-in can be enabled later.
+·       Profile includes name, verified contact details and notification preferences.
+·       Access and refresh token lifecycle must support expiry, rotation, revocation and logout.
+·       Guests may browse; login is required before checkout, reservation confirmation, review or account-specific features.
+4.2 Location and serviceability
+·       Ask for location only when it adds value; offer manual address/city selection when permission is denied.
+·       Allow saved addresses with delivery instructions and optional map pin.
+·       Check serviceability against branch delivery area, operating hours, minimum order and temporary pause state.
+·       Display clear unavailable reasons: outside delivery area, branch closed, delivery paused or address incomplete.
+·       Never expose a customer's precise address to other customers.
+4.3 Restaurant discovery
+·       Home feed includes search, cuisine/category chips, banners, nearby restaurants, popular dishes and offers.
+·       Restaurant cards show name, cuisine tags, customer rating if available, estimated delivery time, price band/minimum order and open/closed status.
+·       Search across restaurant, branch, cuisine and dish with pagination and debounced input.
+·       Filters include cuisine, rating, delivery/pickup availability, price, dietary preference and offers.
+·       Restaurant detail includes branch address, operating hours, fulfillment modes, policies, menu and contact/help route.
+4.4 Digital menu and food detail
+·       Categories and items are branch-aware and sorted by configured display order.
+·       Each item includes name, description, images, base price, currency, dietary tag, availability and preparation estimate where configured.
+·       Support variants (size/portion) and modifier groups (required/optional, min/max selection, price deltas).
+·       Show allergens, spice level and dietary information only when supplied and maintained by the restaurant.
+·       Disable sold-out items and revalidate all item/modifier availability when creating a quote and order.
+4.5 Cart and pricing
+·       One active cart per customer, branch and fulfillment mode; changing branch prompts to replace or clear cart.
+·       Support item quantity, modifier choices, item notes and order-level instructions.
+·       Coupon validation must check dates, usage, customer eligibility, minimum spend, restaurant/branch scope and stacking policy.
+·       Price breakdown separates item subtotal, modifier amount, discount, tax, packaging, delivery and platform fees.
+·       Backend returns a time-limited quote; app displays quote expiry or refreshes before payment.
+·       All amounts are recalculated server-side; client-submitted totals are ignored.
+4.6 Checkout and fulfillment
+·       Delivery: address, contact, delivery instructions and serviceability check.
+·       Takeaway: branch pickup details, contact and pickup estimate.
+·       Dine-in: active reservation/table context or walk-in table session, according to branch capability.
+·       Checkout shows restaurant/branch, items, fulfillment details, applied offers, taxes/fees and final amount.
+·       Allow customer to review cancellation and refund policy before final confirmation.
+4.7 Order management
+·       Create order from valid quote using an idempotency key.
+·       Restaurant receives order and accepts/rejects within configured response SLA.
+·       Capture preparation estimate and status timeline.
+·       Support cancellation based on current state and policy; calculate refund server-side.
+·       Order history shows active and past orders, receipt/summary and reorder action where items remain available.
+·       Store immutable snapshots of item name, modifiers, price, tax, branch and delivery details for audit/history.
+4.8 Table reservation
+·       Search by branch, date, local time, party size and seating preference.
+·       Support table capacity, combined tables, booking duration, cleanup buffer and opening-hour rules.
+·       Availability response must not be treated as a reservation; use a short-lived hold and transactional confirmation.
+·       Return reservation code, branch details, date/time, party size, policy and status.
+·       Allow modification/cancellation according to cutoff and branch policy.
+·       Support reminders, check-in, seated, completed and no-show states.
+·       Optional deposits/prepayment must use verified payment lifecycle and refund policy.
+4.9 Payments and refunds
+·       Create provider payment session on backend; launch only approved provider checkout experience.
+·       Support provider-enabled UPI, cards, net banking and wallets; optionally cash at pickup/dine-in/delivery where branch policy allows.
+·       Treat app SDK result as provisional; verify payment server-side and process signed webhooks.
+·       Deduplicate webhook events and reconcile pending/unknown payments with provider status APIs.
+·       Support full/partial refunds where provider and policy permit; retain provider refund references and status.
+·       Never store raw card number, CVV, UPI PIN or wallet password.
+4.10 Customer engagement
+·       Favorites for restaurants and food items.
+·       Order and reservation history; optional review only for eligible completed interactions.
+·       Coupon wallet, offer details and eligibility explanation.
+·       Separate transactional notifications from promotional messages and honor marketing preferences/consent.
+·       Support issue reporting and contact options with order/reservation context.
+4.11 Restaurant operations
+·       Tenant onboarding and approval status; branch profile, hours, delivery radius and fulfillment toggles.
+·       Menu categories, items, variants, modifiers, images, pricing and item availability.
+·       Live order queue with accept/reject, prep-time estimate, status progression and cancellation handling.
+·       Reservation calendar, table plan, slot configuration, check-in and no-show handling.
+·       Reports for sales, order volume, top items, cancellations, reservation utilization and settlements.
+4.12 Marketplace administration
+·       Restaurant applications, document review, activation/suspension and branch management.
+·       Global cuisine/category taxonomy, featured placements and platform campaigns.
+·       Commission plans, service fee configuration, provider settings and reconciliation views.
+·       Customer/staff management, role administration, support cases and refund approvals.
+·       Marketplace analytics, audit logs, operational health and export controls.
+5. Customer app navigation and screen specifications
+Use a single-activity Compose app with Navigation Compose. Recommended bottom navigation: Home, Explore, Orders, Reservations and Profile. Cart is a persistent contextual action with item count, not necessarily a permanent bottom tab.
+Screen
+	Main content
+	Important states
+	Splash / onboarding
+	Brand logo, product value, skip, get started
+	Restore session; permission rationale; skip path
+	Location selector
+	Current location, manual search, saved addresses, map pin
+	Permission denied, no results, outside service area
+	Home
+	Search, banners, cuisine chips, popular restaurants/dishes, offers
+	Skeleton loading, empty nearby results, retry
+	Explore/search
+	Search field, recent searches, filters, sort, paged results
+	Debounced search, no results, offline cache
+	Restaurant detail
+	Hero image, branch selector, ratings, hours, fulfillment modes, menu tabs
+	Closed, temporarily paused, branch unavailable
+	Menu category
+	Category chips, item cards, price, dietary tags, sold-out labels
+	Empty category, pagination, refresh
+	Food detail
+	Images, description, variants, modifiers, quantity, notes, add to cart
+	Required modifier validation, item sold out
+	Cart
+	Items, modifier detail, quantity, coupon, fee breakdown
+	Empty cart, branch mismatch, price changed
+	Checkout
+	Fulfillment, address/pickup/table context, instructions, summary
+	Address invalid, quote expired, serviceability failure
+	Payment
+	Enabled methods, provider handoff, pending/result state
+	Provider cancelled, failure, pending verification
+	Order confirmation
+	Order number, restaurant, summary, next action
+	Payment/order pending confirmation
+	Order tracking
+	Status timeline, ETA, restaurant contact, delivery info if integrated
+	WebSocket disconnected; refresh/poll fallback
+	Reservation search
+	Branch, date, time, party size, seating preference
+	No slots, branch closed, date invalid
+	Reservation confirmation
+	Hold countdown, details, policy, confirm action
+	Hold expired, slot conflict, deposit payment pending
+	Reservation detail
+	Booking code, date/time, map/address, modify/cancel
+	Policy cutoff, unavailable new slot
+	Orders history
+	Active/past tabs, filters, detail and reorder
+	Empty state, cancelled order
+	Profile and settings
+	Personal details, addresses, preferences, favorites, support, logout
+	Validation, session expired
+	Offers and reviews
+	Offer list/detail, coupon rules, eligible review form
+	Expired/ineligible coupon, review moderation
+	 
+5.1 Screen behavior and interaction standards
+·       Every screen must define loading, success, empty, error, offline and permission-denied states where relevant.
+·       Use skeletons for network-fed lists, pull-to-refresh where useful and pagination for long lists.
+·       Preserve user input across transient navigation or process recreation where safe.
+·       Use clear confirmation dialogs for destructive actions such as clearing cart or cancelling an order/reservation.
+·       Use accessible semantics, TalkBack descriptions, 48 dp minimum touch targets and scalable text.
+·       Show server-authoritative status and totals; never infer a successful order from a local screen transition.
+6. Restaurant and marketplace admin portal
+Area
+	Required features
+	Dashboard
+	Order counts, pending actions, revenue summary, sales trend, reservation count and operational alerts.
+	Restaurant profile
+	Brand assets, description, cuisine tags, contact, policies and status.
+	Branch management
+	Address, coordinates, hours, time zone, service radius, minimum order, fulfillment modes and pause state.
+	Menu management
+	Categories, item CRUD, images, variants, modifiers, dietary metadata, price, availability and sold-out toggle.
+	Order console
+	Live queue, accept/reject, preparation estimate, status transitions, cancellation reason and customer-safe details.
+	Kitchen view
+	Preparation tickets, priority, order notes, item modifiers and ready action.
+	Reservation console
+	Calendar/list, table layout, capacity, availability, hold/confirm, check-in, seating, cancellation and no-show.
+	Promotions
+	Coupon creation, eligibility, validity, branch scope, usage limits and campaign schedule.
+	Customers/support
+	Customer lookup with permissions, issue cases, order/reservation context and response notes.
+	Payments/reports
+	Payment status, refunds, reconciliation, commissions, settlements and exports.
+	Staff and access
+	Invite staff, assign branch, role and permission; deactivate/revoke access.
+	Marketplace admin
+	Tenant approval, global taxonomy, commission plans, platform policies, provider health, audit and platform reporting.
+	 
+6.1 Admin UX requirements
+·       Responsive desktop-first layout with accessible tablet support.
+·       Role-aware navigation; users see only functions they are authorized to use.
+·       Use confirmation and reason capture for reject, cancel, refund, suspend and destructive actions.
+·       Show live updates with clear connection state and manual refresh fallback.
+·       Provide filters, sorting, search, pagination and export for large datasets.
+7. Premium UI/UX design system
+Design token
+	Specification
+	Primary
+	Deep restaurant red #B3262D
+	Secondary/accent
+	Warm orange/amber #F29A38
+	Background
+	Warm off-white #FAF8F5
+	Surface
+	White #FFFFFF
+	Primary text
+	Charcoal #202124
+	Secondary text
+	Grey #6B7280
+	Semantic colors
+	Accessible green for success, amber for warning, red for error
+	Typography
+	Material 3 type scale; strong titles and readable body copy
+	Spacing
+	4 dp base scale; common 8/12/16/24 dp spacing
+	Shapes
+	12–20 dp cards; consistent button and input radius
+	Imagery
+	High-quality, consistently cropped food and restaurant images; optimized formats and CDN
+	Motion
+	Short, purposeful transitions; honor reduced-motion settings
+	Themes
+	Light and dark themes; contrast checked in both
+	Accessibility
+	TalkBack semantics, dynamic font sizing, color contrast, touch target and keyboard navigation
+	 
+The visual direction should feel premium, warm, trustworthy and food-focused. Do not reproduce another marketplace's protected branding or exact interface. Provide reusable Compose components: RestaurantCard, FoodItemCard, PriceBreakdown, QuantityStepper, CouponCard, OrderTimeline, ReservationSlotChip, AddressCard, EmptyState, ErrorState and LoadingSkeleton.
+8. System architecture and technology
+8.1 Technology choices
+Layer
+	Technology
+	Notes
+	Android
+	Kotlin, Jetpack Compose, Material 3
+	Native Android app
+	Architecture
+	MVVM + Clean Architecture
+	Presentation/domain/data separation
+	Async/state
+	Coroutines, StateFlow, SharedFlow
+	Immutable UI state
+	DI/network
+	Hilt, Retrofit, OkHttp
+	Typed API client and interceptors
+	Local persistence
+	Room, DataStore
+	Cache and preferences; protect credentials
+	Backend
+	Java 17+ / Spring Boot
+	Modular monolith for MVP
+	Security
+	Spring Security, JWT, RBAC
+	Tenant/branch authorization
+	ORM/migrations
+	Spring Data JPA, Hibernate, Flyway
+	Versioned schema changes
+	Database/cache
+	PostgreSQL; Redis optional
+	Source of truth and cache/ephemeral coordination
+	Real-time
+	WebSocket or SSE
+	Status updates; REST remains source of truth
+	Push
+	Firebase Cloud Messaging
+	Transactional and opt-in marketing notifications
+	Admin web
+	React + TypeScript
+	Responsive portal
+	Storage
+	S3-compatible object storage
+	Images and approved documents
+	Deployment
+	Docker, managed cloud, CI/CD
+	Separate dev/staging/production
+	 
+8.2 High-level architecture
+CUSTOMER ANDROID APP (Kotlin + Compose)
+  UI / ViewModels / UI State
+           -> Domain Use Cases and Repository Interfaces
+           -> Data Repositories (Retrofit + Room + DataStore)
+                     | HTTPS REST / WebSocket / FCM
+                     v
+SPRING BOOT MODULAR MONOLITH
+  Identity | Tenant/Restaurant | Catalog | Pricing/Cart
+  Order/Fulfillment | Reservation | Payment/Refund
+  Promotion | Review/Support | Notification | Admin/Reporting
+           | PostgreSQL | Redis (optional) | Object Storage
+           | Payment Provider Adapters | FCM
+                     ^
+                     |
+ADMIN WEB (React + TypeScript)
+Use a modular monolith for the initial release. Keep bounded contexts and interfaces explicit so selected modules can later be extracted if scale, team ownership or operational needs justify it. Avoid microservice complexity before measuring actual load.
+8.3 Android package/module structure
+com.restaurantx
+  app/
+  core/
+        common/ network/ database/ datastore/
+        designsystem/ navigation/ security/ analytics/
+  feature/
+        auth/ location/ home/ discovery/ restaurant/
+        catalog/ fooddetail/ cart/ checkout/ payment/
+        orders/ tracking/ reservations/ profile/
+        offers/ favorites/ reviews/ notifications/
+  domain/
+        model/ repository/ usecase/
+  data/
+        remote/ local/ repository/ mapper/
+  di/
+8.4 Backend module structure
+com.restaurantx
+  identity/
+  tenant/
+  restaurant/
+  catalog/
+  pricing/
+  cart/
+  order/
+  fulfillment/
+  reservation/
+  payment/
+  promotion/
+  review/
+  support/
+  notification/
+  admin/
+  reporting/
+  shared/ (security, errors, events, audit, money, time)
+8.5 Architecture rules
+·       Domain layer contains business models and use cases; no Compose, Retrofit or JPA types.
+·       Repositories expose domain-friendly contracts; data layer maps DTO/entity objects.
+·       Use transactions around order creation, reservation allocation and financial state updates.
+·       Use an outbox for reliable event publication after database commits.
+·       Use explicit state machines and validate every state transition.
+·       Use provider adapters to isolate payment-specific SDK/API behavior.
+·       Use correlation IDs, structured logs and metrics across app/API/provider callbacks.
+9. Database schema and relationships
+Use PostgreSQL. Prefer UUID primary keys for externally referenced records. Store all timestamps in UTC and apply branch time zone for schedules. Use NUMERIC/decimal for money with ISO currency codes; never use floating point for currency. Add created_at/updated_at consistently and use soft deletion only where appropriate.
+Table
+	Illustrative columns
+	Purpose
+	users
+	id PK, phone UNIQUE nullable, email UNIQUE nullable, password_hash, full_name, status, created_at, updated_at
+	Identity/profile
+	user_addresses
+	id PK, user_id FK, label, address_line, city, state, postal_code, country, lat, lng, is_default
+	Customer addresses
+	restaurants
+	id PK, owner_user_id FK, name, slug UNIQUE, description, logo_url, status, commission_plan_id FK
+	Tenant
+	restaurant_branches
+	id PK, restaurant_id FK, name, address, lat, lng, timezone, phone, status, delivery_radius_km, min_order_amount
+	Branch operations
+	restaurant_staff
+	id PK, restaurant_id FK, branch_id FK nullable, user_id FK, role_id FK, status
+	Tenant membership
+	roles
+	id PK, code UNIQUE, name, scope
+	RBAC roles
+	permissions
+	id PK, code UNIQUE, description
+	Permission catalogue
+	role_permissions
+	role_id FK, permission_id FK, composite PK
+	Role grants
+	cuisines
+	id PK, name UNIQUE, image_url
+	Cuisine taxonomy
+	restaurant_cuisines
+	restaurant_id FK, cuisine_id FK, composite PK
+	Restaurant cuisine mapping
+	food_categories
+	id PK, restaurant_id FK, name, display_order, is_active
+	Menu categories
+	food_items
+	id PK, restaurant_id FK, category_id FK, name, description, base_price, currency, dietary_type, is_available, prep_minutes
+	Menu item
+	food_item_images
+	id PK, food_item_id FK, image_url, display_order, alt_text
+	Food media
+	item_variants
+	id PK, food_item_id FK, name, price_delta, is_active
+	Size/portion options
+	modifier_groups
+	id PK, food_item_id FK, name, min_select, max_select, required
+	Modifier group
+	modifier_options
+	id PK, modifier_group_id FK, name, price_delta, is_available
+	Add-ons
+	carts
+	id PK, user_id FK, branch_id FK, fulfillment_type, updated_at
+	Active cart
+	cart_items
+	id PK, cart_id FK, food_item_id FK, variant_id FK nullable, quantity, notes
+	Cart line
+	cart_item_modifiers
+	id PK, cart_item_id FK, modifier_option_id FK, price_snapshot
+	Selected modifiers
+	coupons
+	id PK, code UNIQUE, discount_type, discount_value, min_order, max_discount, starts_at, expires_at, usage_limit, status
+	Promotion
+	coupon_redemptions
+	id PK, coupon_id FK, user_id FK, order_id FK, redeemed_at
+	Coupon usage
+	order_quotes
+	id PK, user_id FK, branch_id FK, quote_json JSONB, expires_at, consumed_at
+	Expiring server quote
+	orders
+	id PK, order_number UNIQUE, user_id FK, restaurant_id FK, branch_id FK, fulfillment_type, status, currency, subtotal, discount_total, tax_total, fee_total, grand_total, address_snapshot JSONB, idempotency_key UNIQUE
+	Order aggregate
+	order_items
+	id PK, order_id FK, food_item_id FK nullable, item_name_snapshot, quantity, unit_price, tax_amount, line_total, notes
+	Immutable order line
+	order_item_modifiers
+	id PK, order_item_id FK, modifier_name_snapshot, price_delta
+	Order modifiers
+	order_status_history
+	id PK, order_id FK, from_status, to_status, actor_user_id FK, source, note, created_at
+	Order audit trail
+	payments
+	id PK, order_id FK, provider, provider_payment_id, provider_order_id, amount, currency, status, idempotency_key UNIQUE, verified_at
+	Payment attempts
+	payment_webhook_events
+	id PK, provider, provider_event_id, payload_hash, received_at, processed_at, status, UNIQUE(provider,provider_event_id)
+	Webhook deduplication
+	refunds
+	id PK, payment_id FK, provider_refund_id, amount, reason, status, requested_by FK
+	Refunds
+	restaurant_tables
+	id PK, branch_id FK, table_code, capacity, seating_type, is_active, UNIQUE(branch_id,table_code)
+	Table inventory
+	reservation_slots
+	id PK, branch_id FK, starts_at, ends_at, capacity, status
+	Optional precomputed slots
+	reservations
+	id PK, reservation_code UNIQUE, user_id FK, branch_id FK, party_size, starts_at, ends_at, status, seating_preference, hold_expires_at, idempotency_key UNIQUE
+	Reservation
+	reservation_tables
+	reservation_id FK, table_id FK, composite PK
+	Table allocation
+	reviews
+	id PK, user_id FK, restaurant_id FK, branch_id FK, order_id FK nullable, rating, comment, status
+	Customer feedback
+	favorites
+	id PK, user_id FK, restaurant_id FK nullable, food_item_id FK nullable
+	Saved entities
+	device_tokens
+	id PK, user_id FK, platform, fcm_token UNIQUE, updated_at
+	Push destinations
+	notifications
+	id PK, user_id FK, type, title, body, data JSONB, read_at, sent_at
+	Notification inbox
+	audit_logs
+	id PK, actor_user_id FK, tenant_id FK, action, entity_type, entity_id, before_json JSONB, after_json JSONB, created_at
+	Privileged action audit
+	outbox_events
+	id PK, aggregate_type, aggregate_id, event_type, payload JSONB, created_at, published_at, retry_count
+	Reliable event delivery
+	 
+9.1 Database constraints and indexes
+·       Unique constraints for normalized phone/email where non-null, restaurant slug, branch/table code, order number and provider event ID.
+·       Indexes: branch(restaurant_id,status), food_item(restaurant_id,category_id,is_available), order(user_id,created_at DESC), order(branch_id,status,created_at), reservation(branch_id,starts_at,status), payment(order_id,status).
+·       Check positive quantity, non-negative monetary values, valid rating bounds and starts_at < ends_at.
+·       Prevent overlapping table reservations with PostgreSQL exclusion constraints where feasible, or transactional row/table locks plus conflict checks. For multi-table allocation, lock candidate tables in deterministic order.
+·       Do not delete financial/order history by cascading from customer or restaurant deletion; apply anonymization/retention policy instead.
+·       Snapshot item, modifier, price, tax, branch, fulfillment and delivery details onto order records to preserve historical accuracy.
+10. API catalogue and conventions
+Base URL path: /api/v1. Use JSON, ISO-8601 timestamps, ISO currency codes, bearer access tokens, consistent error envelopes, pagination and request correlation IDs. Public discovery routes may be anonymous; transactional and admin routes require authentication and authorization.
+Domain
+	Endpoint catalogue
+	Purpose
+	Auth
+	POST /auth/otp/request; POST /auth/otp/verify; POST /auth/register; POST /auth/login; POST /auth/token/refresh; POST /auth/logout; GET /me
+	OTP/login, token rotation, profile
+	Discovery
+	GET /restaurants; GET /restaurants/{id}; GET /branches/{id}; GET /branches/{id}/menu; GET /food-items/{id}; GET /search
+	Restaurant/branch/menu discovery
+	Cart/pricing
+	GET /cart; POST /cart/items; PATCH /cart/items/{id}; DELETE /cart/items/{id}; POST /pricing/quote; POST /coupons/validate
+	Cart and authoritative quote
+	Orders
+	POST /orders; GET /orders; GET /orders/{id}; POST /orders/{id}/cancel; POST /orders/{id}/reorder
+	Create/read/cancel/reorder
+	Payments
+	POST /payments/intents; GET /payments/{id}; POST /payments/{id}/verify; POST /payments/webhooks/{provider}; POST /admin/payments/{id}/refunds
+	Payment sessions, verification, webhook and refund
+	Reservations
+	GET /branches/{id}/reservations/availability; POST /reservations/holds; POST /reservations; GET /reservations; GET /reservations/{id}; PATCH /reservations/{id}; POST /reservations/{id}/cancel
+	Availability, hold, booking and changes
+	Restaurant portal
+	GET /restaurant/dashboard/summary; CRUD /restaurant/branches/{id}/menu; GET /restaurant/orders; POST /restaurant/orders/{id}/accept; POST /restaurant/orders/{id}/reject; PATCH /restaurant/orders/{id}/status; GET /restaurant/reservations; PATCH /restaurant/reservations/{id}/status; CRUD /restaurant/branches/{id}/tables
+	Branch operations
+	Marketplace admin
+	CRUD /admin/restaurants; CRUD /admin/branches; CRUD /admin/users-and-roles; CRUD /admin/coupons; GET /admin/reports; GET /admin/audit-logs
+	Marketplace administration
+	 
+10.1 API response and error format
+Success:
+{
+  "data": { "id": "uuid", "status": "..." },
+  "meta": { "requestId": "uuid", "timestamp": "2026-11-25T08:00:00Z" }
+}
+
+Error:
+{
+  "error": {
+        "code": "QUOTE_EXPIRED",
+        "message": "Refresh your order total before continuing.",
+        "details": [],
+        "requestId": "uuid"
+  }
+}
+
+Headers:
+Authorization: Bearer <access-token>
+Idempotency-Key: <unique-operation-key>
+X-Correlation-Id: <uuid>
+·       Use 200/201/202/204 appropriately; 400 validation, 401 unauthenticated, 403 forbidden, 404 missing, 409 conflict, 422 business rule, 429 throttled and 5xx server errors.
+·       Use deterministic sorting and pagination; never return unbounded lists.
+·       Publish OpenAPI/Swagger documentation and contract-test mobile/admin clients.
+·       Do not expose provider secrets, raw webhook payloads or sensitive personal/payment data.
+11. Core workflows and state machines
+11.1 Order and payment flow
+1.       Customer selects branch and fulfillment mode, adds items and enters delivery/pickup/dine-in details.
+2.       Backend validates serviceability, hours, item/modifier availability, coupons, tax and fees; creates a time-limited price quote.
+3.       Customer confirms. Backend creates a pending order from the quote using an idempotency key and immutable item snapshots.
+4.       Backend creates a provider payment session and returns safe checkout parameters.
+5.       Android launches the provider-approved checkout. App callback is provisional and must not independently mark the order paid.
+6.       Provider webhook is signature-verified, deduplicated and reconciled. Backend updates payment state transactionally.
+7.       On verified success, order becomes placed and an outbox event notifies the restaurant and customer.
+8.       Restaurant accepts/rejects and advances valid fulfillment states; customer app receives WebSocket/FCM updates and refreshes authoritative order details.
+9.       Completion triggers eligible settlement/commission accounting and customer receipt/history update.
+11.2 Reservation flow
+10.    Customer chooses branch, date, local time, party size and seating preference.
+11.    Availability engine evaluates opening hours, table capacity, booking duration, buffer, holds and confirmed reservations.
+12.    Backend creates a short-lived hold transactionally and returns an expiry time.
+13.    Customer confirms; if a deposit applies, payment is processed through verified provider flow.
+14.    Backend confirms booking and assigns table(s), then sends customer and branch notifications.
+15.    Restaurant checks in, seats, completes or marks no-show. Modification and cancellation follow configured policy.
+11.3 State definitions
+Entity
+	States and transition principles
+	Payment
+	CREATED, REQUIRES_ACTION, PROCESSING, SUCCEEDED, FAILED, CANCELLED, REFUND_PENDING, PARTIALLY_REFUNDED, REFUNDED. Provider events may arrive out of order; validate transitions and reconcile.
+	Order
+	PENDING_PAYMENT, PLACED, ACCEPTED, REJECTED, PREPARING, READY, OUT_FOR_DELIVERY, DELIVERED, PICKED_UP, SERVED, COMPLETED, CANCELLED, EXPIRED. Allowed states vary by fulfillment mode.
+	Reservation
+	HELD, CONFIRMED, CHECKED_IN, SEATED, COMPLETED, CANCELLED, EXPIRED, NO_SHOW. A hold is not a confirmed reservation.
+	Restaurant
+	PENDING_REVIEW, ACTIVE, SUSPENDED, REJECTED, CLOSED. Only active/serviceable branches appear orderable.
+	 
+11.4 Payment provider adapter
+interface PaymentProvider {
+  createPayment(request): ProviderPaymentSession
+  verifyWebhook(headers, rawBody): VerifiedProviderEvent
+  fetchPayment(providerPaymentId): ProviderPaymentStatus
+  refund(request): ProviderRefundResult
+}
+
+Adapters:
+  RazorpayPaymentProvider
+  CashfreePaymentProvider
+  PhonePePaymentProvider
+
+Payment orchestration handles provider selection, idempotency,
+signature verification, event mapping, refunds and reconciliation.
+Provider capabilities, merchant onboarding, supported payment instruments, fees and API/SDK versions can change. Validate the official current provider documentation and merchant account eligibility during implementation. Do not assume every provider supports every instrument or identical refund behavior.
+12. Notifications and real-time updates
+Event
+	Recipient
+	Channel
+	order.placed
+	Branch operations
+	Dashboard WebSocket + FCM fallback
+	order.accepted/rejected
+	Customer
+	WebSocket + FCM
+	order.preparing/ready
+	Customer
+	WebSocket + FCM
+	order.out_for_delivery/delivered
+	Customer
+	WebSocket + FCM
+	reservation.confirmed/changed/cancelled
+	Customer and branch
+	FCM + in-app inbox
+	reservation.reminder
+	Customer
+	Scheduled FCM
+	payment/refund state changed
+	Customer and authorized staff
+	In-app + FCM
+	promotion published
+	Eligible opted-in customers
+	Marketing FCM campaign
+	 
+·       REST resource state is authoritative; WebSocket is a latency optimization. Reconnect then refetch state.
+·       Use FCM for background updates; do not include secrets, full address or sensitive payment data in payload.
+·       Separate transactional and promotional consent/preferences.
+·       Use outbox, retries and dead-letter handling so notification outages do not lose business events.
+13. Non-functional requirements
+Quality attribute
+	Target / requirement
+	Performance
+	Initial target: P95 under 500 ms for common read APIs at agreed load; provider latency measured separately.
+	Availability
+	Initial service target 99.5% monthly, excluding agreed maintenance; review after production telemetry.
+	Scalability
+	Stateless API instances, database indexing, pagination, cache where appropriate and horizontal scaling.
+	Reliability
+	Idempotent writes, transactional state changes, outbox, webhook dedupe, retry with backoff and reconciliation.
+	Security
+	TLS, secure password hashing, token rotation, RBAC, tenant isolation, rate limiting, audit and secret management.
+	Privacy
+	Data minimization, purpose/consent, retention and deletion workflows, privacy notice and legal review.
+	Accessibility
+	TalkBack, contrast, dynamic font, 48 dp touch targets and accessible admin keyboard navigation.
+	Observability
+	Structured logs, metrics, traces, correlation IDs, dashboards and alerting.
+	Compatibility
+	Set minimum Android API based on target market/device analytics; test supported Android versions and common screen sizes.
+	Recovery
+	Automated database backups, tested restore, and approved RPO/RTO targets before production.
+	 
+14. Security, privacy and compliance
+·       Use Spring Security, Argon2id/BCrypt with suitable parameters, OTP throttling, refresh-token rotation and session revocation.
+·       Authorize every resource using authenticated user and tenant/branch scope; protect against IDOR and privilege escalation.
+·       Store provider secrets and signing keys in managed secret storage; never commit credentials.
+·       Verify webhook signatures against raw request body as provider requires; deduplicate events and reconcile with provider API.
+·       Recalculate price, tax, discount, fee, commission and availability on server; never trust client totals.
+·       Validate uploads by size, MIME type and content; use controlled object storage and malware scanning where appropriate.
+·       Rate-limit OTP, login, coupon, search, order, reservation and sensitive admin routes.
+·       Mask personal data in logs; define retention, deletion, consent, incident and breach-response processes.
+·       Review applicable Indian privacy, consumer, food, tax, payment and marketplace obligations with qualified legal/compliance specialists before launch.
+14.1 Risk register
+Risk
+	Mitigation
+	Double table booking
+	Transactional hold, locks/exclusion constraint, hold expiry and concurrency tests.
+	Duplicate order/payment
+	Idempotency keys, unique constraints, webhook dedupe and provider reconciliation.
+	Price changed after cart
+	Expiring server quote and explicit customer reconfirmation.
+	Restaurant does not respond
+	Acceptance SLA, timeout policy, auto-expiry/cancel and customer notification.
+	Payment provider outage
+	Health monitoring, pending state, controlled fallback and no blind retry/duplicate charge.
+	Cross-tenant exposure
+	Tenant-scoped service authorization, integration tests and audit alerts.
+	Incorrect tax/commission
+	Configurable rules, immutable snapshots, finance review and reconciliation.
+	Notification failure
+	Transactional outbox, retry policy, dead-letter monitoring and in-app refresh.
+	 
+15. Testing strategy and acceptance criteria
+15.1 Android testing
+·       Unit tests for use cases, ViewModels, reducers, validators and mappers.
+·       Repository tests with fake API and Room database tests.
+·       Compose UI tests for navigation, form validation, cart, checkout and reservation.
+·       End-to-end tests on emulator and physical devices using provider sandbox.
+·       Test poor connectivity, offline cache, permission denial, rotation/process recreation, app upgrade and accessibility.
+15.2 Backend testing
+·       Unit tests for pricing, coupons, state machines, authorization and commission calculations.
+·       Integration tests using Testcontainers for PostgreSQL and Redis if used.
+·       Contract tests for Android/admin APIs and payment provider adapters.
+·       Webhook signature, duplicate, replay and out-of-order event tests.
+·       Concurrency tests for simultaneous table booking and checkout/order requests.
+·       Security tests for IDOR, tenant isolation, injection, rate limiting and privilege escalation.
+15.3 Release acceptance criteria
+·       Customer can discover a serviceable restaurant, select branch, configure an item, receive a server quote and place an order exactly once.
+·       Payment is marked successful only after backend/provider verification; failure/pending cannot falsely mark order paid.
+·       Restaurant staff can only execute valid order transitions and only access their authorized tenant/branch.
+·       Concurrent customers cannot receive overlapping allocations for the same table.
+·       Customer can reserve, view, modify or cancel within configured policy and receive confirmation.
+·       Marketplace admin can onboard/suspend a restaurant and privileged actions are auditable.
+·       Critical and high security defects are resolved or formally risk-accepted before launch.
+16. Analytics and KPIs
+KPI
+	Definition / segmentation
+	Discovery-to-order conversion
+	Restaurant detail views that become placed orders; segment by channel, branch and campaign.
+	Checkout conversion
+	Valid quotes that become placed orders.
+	Payment success rate
+	Verified successful payment attempts / eligible payment attempts, segmented by provider and instrument.
+	Restaurant acceptance time
+	Time from placed to accepted/rejected; segment by branch and time of day.
+	Cancellation rate
+	Cancelled orders / placed orders, by reason and actor.
+	Reservation utilization
+	Seated covers / available covers for selected period.
+	Repeat customer rate
+	Customers with more than one completed order in selected window.
+	Average order value
+	Completed order value divided by completed orders; explicitly define tax/fee inclusion.
+	Operational SLA
+	Share of orders accepted/prepared within configured branch targets.
+	 
+Use privacy-conscious analytics and avoid sending contact details, full addresses, payment credentials or sensitive content to third-party analytics.
+17. Implementation plan and milestones
+Phase
+	Duration
+	Scope
+	Exit criteria
+	0. Discovery and sign-off
+	1 week
+	Confirm launch geography, delivery model, legal/tax/commission, payment merchant accounts, reservation policy, support model and MVP.
+	Approved scope, stories, acceptance criteria and architecture decisions.
+	1. UX/UI and design system
+	2 weeks
+	User flows, wireframes, premium design system, Compose components, admin portal prototype.
+	Approved designs, tokens and navigation map.
+	2. Platform foundation
+	2 weeks
+	Git/CI, environments, Spring Boot modules, PostgreSQL migrations, Android skeleton, authentication and RBAC.
+	Build pipeline, login, tenant scope and API conventions.
+	3. Restaurant and catalog
+	2 weeks
+	Tenant/branch onboarding, cuisine, menu, variants, modifiers, media and discovery/search.
+	Browse restaurant and menu end-to-end.
+	4. Cart, pricing and order
+	2–3 weeks
+	Cart, serviceability, server quotes, coupons, order state machine and restaurant queue.
+	Working sandbox order lifecycle.
+	5. Payment orchestration
+	2 weeks
+	Provider adapters, sandbox checkout, signed webhooks, refund and reconciliation basics.
+	Verified payment lifecycle for enabled providers.
+	6. Reservation engine
+	2 weeks
+	Tables, slot availability, holds, conflict prevention, confirmation, cancellation and reminders.
+	Concurrency-safe reservation workflow.
+	7. Fulfillment and notifications
+	2 weeks
+	Order state updates, WebSocket, FCM, notification inbox and reminders.
+	Live customer and restaurant updates.
+	8. Admin and reporting
+	2–3 weeks
+	React portal, role-scoped operations, marketplace admin, analytics and audit.
+	Operational web portal.
+	9. QA, security and beta
+	2–3 weeks
+	Regression, load, security, accessibility, payment reconciliation, pilot restaurant UAT.
+	Release candidate and sign-off.
+	10. Production launch
+	1 week
+	Production infra, monitoring, backup/restore, Play release, restaurant training and hypercare.
+	Staged production launch.
+	 
+Indicative total: approximately 19–23 weeks for a focused team. This is an estimate and depends on provider onboarding, business decisions, restaurant participation, team size and scope changes.
+17.1 Suggested team
+Role
+	Allocation
+	Product owner / business analyst
+	1
+	UI/UX designer
+	1 during discovery/design; part-time later
+	Android engineer
+	1–2
+	Backend Java/Spring engineers
+	2
+	React admin engineer
+	1
+	QA automation engineer
+	1
+	DevOps/cloud engineer
+	Part-time initially; ramp up for launch
+	Security, finance and compliance reviewers
+	Part-time specialists
+	 
+17.2 Milestone gates
+·       M1: PRD, flows, design and architecture approved.
+·       M2: Authentication, restaurant discovery and catalog complete.
+·       M3: Cart, pricing, order creation and restaurant order queue complete.
+·       M4: Provider payment verification and refunds tested.
+·       M5: Table reservation concurrency and policy tests passed.
+·       M6: Admin portal, notification, reporting and pilot complete.
+·       M7: Security/UAT approval, production readiness and staged release.
+18. Environments, CI/CD and operations
+Environment
+	Purpose
+	Controls
+	Local
+	Developer workflow
+	Docker Compose, local PostgreSQL, sandbox credentials
+	Development
+	Shared integration
+	Synthetic data, test FCM, provider sandbox
+	Staging
+	Production-like UAT
+	Masked/test data, load tests, release candidate
+	Production
+	Live operations
+	Managed secrets, TLS, backups, monitoring, restricted access
+	 
+·       Pull-request reviews, formatting, static analysis, unit tests, dependency and container scanning.
+·       Build signed Android AAB in controlled CI; protect signing keys and credentials outside source control.
+·       Deploy backend containers with health checks, rolling release and rollback plan.
+·       Use Flyway or equivalent versioned migrations; test forward migration and restore.
+·       Feature flags for provider enablement, fulfillment types and staged restaurant onboarding.
+·       Monitor API latency/errors, payment success, order acceptance delay, reservation conflicts and notification delivery.
+18.1 Operational runbooks
+·       Payment pending/unknown reconciliation and duplicate charge investigation.
+·       Restaurant branch pause, outage and order auto-cancellation.
+·       Reservation conflict and manual recovery procedure.
+·       Provider webhook outage/replay and dead-letter queue recovery.
+·       Database restore, credential rotation, incident response and customer data request handling.
+19. Dependencies and open decisions
+Decision required
+	Why it matters
+	Owner
+	Launch geography, cities and time zones
+	Serviceability, language, currency, legal and tax configuration
+	Product/business
+	Delivery operating model
+	Fees, ETA, dispatch, tracking and liability
+	Operations
+	Merchant account and provider enablement
+	Payment instruments, settlement and refund capabilities
+	Finance/engineering
+	Commission and settlement model
+	Restaurant contracts, reporting and reconciliation
+	Business/finance
+	Tax and invoice rules
+	Price display, order records and tax reports
+	Finance/legal
+	Reservation policies
+	Duration, buffer, deposits, late arrival, cancellation and no-show
+	Restaurant operations
+	Customer support SLA
+	Escalation, refunds, complaint workflow and staffing
+	Operations
+	Minimum Android version
+	Device reach and engineering constraints
+	Product/engineering
+	Privacy/retention policy
+	Consent, deletion, data access and legal compliance
+	Legal/security
+	Delivery partner integration
+	Driver assignment and live tracking scope
+	Product/operations
+	 
+19.1 External dependencies
+·       Google Play Console account and Android app signing ownership.
+·       Firebase project, FCM configuration and approved app package IDs.
+·       Payment provider merchant accounts, keys, webhooks and sandbox/production approval.
+·       Cloud account, database, object storage, domain, TLS and observability services.
+·       Restaurant contracts, branch data, menu/catalog content and operational staff training.
+·       Legal review of consumer-facing policies, terms, privacy notice, refunds and tax presentation.
+20. Release readiness and definition of done
+·       All P0 requirements have acceptance tests and are approved by product/operations.
+·       Customer and restaurant workflows pass staging end-to-end tests with representative data.
+·       Payment verification, webhook replay, refund and reconciliation procedures are tested.
+·       Reservation concurrency tests show no overlapping allocation.
+·       Tenant isolation, role checks and audit coverage are verified.
+·       No unresolved critical/high security defects remain unless formally accepted by accountable risk owner.
+·       Monitoring, alerts, backups, restore test, runbooks and incident ownership are in place.
+·       Privacy disclosures, terms, cancellation/refund policies, restaurant training and support content are approved.
+·       Play Store assets, release signing, staged rollout and rollback plan are ready.
+·       Production launch includes hypercare, issue triage and a post-launch review.
+Appendix A. Suggested repository structure
+restaurantx/
+  android/
+        app/
+    core/{common,network,database,datastore,designsystem,navigation,security}
+    feature/{auth,location,home,discovery,restaurant,catalog,fooddetail,
+             cart,checkout,payment,orders,tracking,reservations,profile,
+             offers,favorites,reviews,notifications}
+        domain/
+        data/
+  backend/
+        src/main/java/com/restaurantx/
+          identity/ tenant/ restaurant/ catalog/ pricing/ cart/
+          order/ fulfillment/ reservation/ payment/ promotion/
+          review/ support/ notification/ admin/ reporting/ shared/
+        src/main/resources/db/migration/
+  admin-web/
+        src/{app,features,shared}
+  infra/{docker,deployment,monitoring}
+  docs/{prd,api,architecture,runbooks}
+Appendix B. Engineering rules of record
+·       Use decimal money types with explicit currency.
+·       Store UTC timestamps; render schedules using branch time zone.
+·       Keep business rules out of Compose UI and React components.
+·       Never treat client payment callback as authoritative.
+·       Never trust client price, tax, discount, commission or availability.
+·       Persist financial and state history; do not silently overwrite audit records.
+·       Do not use user-supplied tenant IDs as proof of access.
+·       Use separate sandbox and production credentials and accounts.
+·       Make all externally retried create operations idempotent.
+·       Document provider-specific behavior behind adapters.

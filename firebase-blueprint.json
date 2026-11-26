@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized restaurant operations and marketplace admin grant.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the admin." },
+        "email": { "type": "string", "description": "Verified email address." },
+        "role": { "type": "string", "enum": ["MARKETPLACE_ADMIN", "RESTAURANT_MANAGER"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "promoOptIn": { "type": "boolean" },
+        "orderAlertsOptIn": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "promoOptIn", "orderAlertsOptIn", "createdAt", "updatedAt"]
+    },
+    "UserAddress": {
+      "title": "UserAddress",
+      "description": "Customer saved delivery address.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "addressLine": { "type": "string" },
+        "city": { "type": "string" },
+        "postalCode": { "type": "string" },
+        "instructions": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "addressLine", "city", "postalCode", "defaultAddress", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Active cart line item scoped to a single restaurant branch.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "menuItemId": { "type": "string" },
+        "itemName": { "type": "string" },
+        "imageKey": { "type": "string" },
+        "dietaryTag": { "type": "string", "enum": ["VEG", "NON_VEG", "VEGAN"] },
+        "unitPrice": { "type": "number" },
+        "variantName": { "type": "string" },
+        "modifiersSummary": { "type": "string" },
+        "modifierDelta": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "restaurantId", "restaurantName", "menuItemId", "itemName", "imageKey", "dietaryTag", "unitPrice", "variantName", "modifiersSummary", "modifierDelta", "quantity", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Saved favorite restaurant or dish.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["RESTAURANT", "DISH"] },
+        "targetId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "imageKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetType", "targetId", "title", "subtitle", "imageKey", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Transactional or promotional notification inbox entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["ORDER", "RESERVATION", "PROMO", "PAYMENT"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "body", "read", "createdAt", "updatedAt"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Restaurant and branch storefront metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tagline": { "type": "string" },
+        "cuisines": { "type": "array" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "deliveryTimeMins": { "type": "integer" },
+        "priceForTwo": { "type": "integer" },
+        "minOrderAmount": { "type": "integer" },
+        "imageKey": { "type": "string" },
+        "branchName": { "type": "string" },
+        "branchAddress": { "type": "string" },
+        "openingHours": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "CLOSED"] },
+        "supportsDelivery": { "type": "boolean" },
+        "supportsTakeaway": { "type": "boolean" },
+        "supportsDineIn": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tagline", "cuisines", "rating", "reviewCount", "deliveryTimeMins", "priceForTwo", "minOrderAmount", "imageKey", "branchName", "branchAddress", "openingHours", "status", "supportsDelivery", "supportsTakeaway", "supportsDineIn", "featured", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Branch-aware digital menu dish with variants and modifier options.",
+      "type": "object",
+      "properties": {
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "category": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "basePrice": { "type": "number" },
+        "dietaryTag": { "type": "string", "enum": ["VEG", "NON_VEG", "VEGAN"] },
+        "spicyLevel": { "type": "string", "enum": ["MILD", "MEDIUM", "HOT"] },
+        "prepMinutes": { "type": "integer" },
+        "imageKey": { "type": "string" },
+        "available": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "variants": { "type": "array" },
+        "modifiers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["restaurantId", "restaurantName", "category", "name", "description", "basePrice", "dietaryTag", "spicyLevel", "prepMinutes", "imageKey", "available", "popular", "variants", "modifiers", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional coupon offer.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "discountType": { "type": "string", "enum": ["PERCENT", "FLAT"] },
+        "discountValue": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "minOrder": { "type": "number" },
+        "restaurantId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "validUntilLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "description", "discountType", "discountValue", "maxDiscount", "minOrder", "restaurantId", "active", "validUntilLabel", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer food order with immutable line snapshots and payment state.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "fulfillmentType": { "type": "string", "enum": ["DELIVERY", "TAKEAWAY", "DINE_IN"] },
+        "status": { "type": "string", "enum": ["PLACED", "CONFIRMED", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "PICKED_UP", "SERVED", "COMPLETED", "CANCELLED", "REJECTED"] },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CARD", "WALLET", "CASH"] },
+        "paymentStatus": { "type": "string", "enum": ["SUCCEEDED", "PENDING", "REFUNDED", "FAILED"] },
+        "paymentReference": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "instructions": { "type": "string" },
+        "couponCode": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "feeTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "etaMinutes": { "type": "integer" },
+        "items": { "type": "array" },
+        "cancellationReason": { "type": "string" },
+        "reviewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "restaurantId", "restaurantName", "fulfillmentType", "status", "paymentMethod", "paymentStatus", "paymentReference", "subtotal", "discountTotal", "taxTotal", "feeTotal", "grandTotal", "etaMinutes", "items", "reviewed", "createdAt", "updatedAt"]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Dine-in table reservation.",
+      "type": "object",
+      "properties": {
+        "reservationCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "branchAddress": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "partySize": { "type": "integer" },
+        "seatingPreference": { "type": "string", "enum": ["INDOOR", "ROOFTOP", "BOOTH", "PRIVATE"] },
+        "tableCode": { "type": "string" },
+        "specialRequests": { "type": "string" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CHECKED_IN", "SEATED", "COMPLETED", "CANCELLED", "NO_SHOW"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reservationCode", "userId", "customerName", "restaurantId", "restaurantName", "branchAddress", "dateLabel", "timeSlot", "partySize", "seatingPreference", "tableCode", "status", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified customer review tied to an order.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "orderId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "restaurantId", "restaurantName", "orderId", "rating", "comment", "createdAt", "updatedAt"]
+    },
+    "DiningTable": {
+      "title": "DiningTable",
+      "description": "Restaurant floor-plan dining table with real-time availability status.",
+      "type": "object",
+      "properties": {
+        "restaurantId": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "tableCode": { "type": "string" },
+        "zone": { "type": "string", "enum": ["INDOOR", "ROOFTOP", "BOOTH", "PRIVATE"] },
+        "capacity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "BOOKED", "OCCUPIED"] },
+        "gridRow": { "type": "integer" },
+        "gridCol": { "type": "integer" },
+        "currentReservationCode": { "type": "string" },
+        "currentGuestName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["restaurantId", "restaurantName", "tableCode", "zone", "capacity", "status", "gridRow", "gridCol", "updatedAt"]
+    },
+    "FcmToken": {
+      "title": "FcmToken",
+      "description": "Firebase Cloud Messaging device registration token for order status push notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "token": { "type": "string" },
+        "platform": { "type": "string", "enum": ["ANDROID"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "token", "platform", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profiles and notification preferences."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/UserAddress" },
+      "description": "Saved customer delivery addresses."
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Persistent customer cart items."
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "Customer favorite restaurants and dishes."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Customer notification inbox."
+    },
+    "/users/{userId}/fcmTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/FcmToken" },
+      "description": "Registered FCM push tokens for customer devices."
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": { "$ref": "#/entities/Restaurant" },
+      "description": "Restaurant branches."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Digital menu catalog items."
+    },
+    "/Promotions/{promoId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Active promotional discount codes validated at checkout."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Promotional discount coupons."
+    },
+    "/dining_tables/{tableId}": {
+      "schema": { "$ref": "#/entities/DiningTable" },
+      "description": "Restaurant dining tables for floor-map availability tracking."
+    },
+    "/Orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders."
+    },
+    "/Reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Table reservations."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified order reviews."
+    }
+  }
+}
